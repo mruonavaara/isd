@@ -8,35 +8,41 @@
 </head>
 
 <body>
-  <h1>How confident do you feel about mastering the topics of this course?</h1>
+  <label id="language-label" for="language-select" data-i18n="language">Language</label>
+  <select id="language-select" aria-labelledby="language-label">
+    <option value="en">English</option>
+    <option value="fi">Suomi</option>
+  </select>
+
+  <h1 data-i18n="heading">How confident do you feel about mastering the topics of this course?</h1>
 
   <form id="form">
     <datalist id="skill-level-values">
       <option value="1" label="1" />
-      <option value="2" label="1" />
-      <option value="3" label="1" />
-      <option value="4" label="1" />
-      <option value="5" label="1" />
+      <option value="2" label="2" />
+      <option value="3" label="3" />
+      <option value="4" label="4" />
+      <option value="5" label="5" />
     </datalist>
 
     <fieldset style="display: flex; flex-direction: column; gap: 1em; align-items: center; padding: 1em;">
-      <legend>Scale 1-5 (1: not at all confident, 5: very confident)</legend>
+      <legend data-i18n="scale">Scale 1-5 (1: not at all confident, 5: very confident)</legend>
 
-      <label>Variables:</label>
+      <label data-i18n="variables">Variables:</label>
       <input type="range" min="1" max="5" step="1" list="skill-level-values" required name="variables">
-      <label>If statement:</label>
+      <label data-i18n="ifStatement">If statement:</label>
       <input type="range" min="1" max="5" step="1" list="skill-level-values" required name="ifstatement">
-      <label>Loops:</label>
+      <label data-i18n="loops">Loops:</label>
       <input type="range" min="1" max="5" step="1" list="skill-level-values" required name="loops">
-      <label>Arrays:</label>
+      <label data-i18n="arrays">Arrays:</label>
       <input type="range" min="1" max="5" step="1" list="skill-level-values" required name="arrays">
-      <label>Functions:</label>
+      <label data-i18n="functions">Functions:</label>
       <input type="range" min="1" max="5" step="1" list="skill-level-values" required name="functions">
-      <label>Objects:</label>
+      <label data-i18n="objects">Objects:</label>
       <input type="range" min="1" max="5" step="1" list="skill-level-values" required name="objects">
 
       <div>
-        <button type="submit">Show graph</button>
+        <button type="submit" data-i18n="showGraph">Show graph</button>
       </div>
     </fieldset>
   </form>
@@ -47,8 +53,42 @@
 
   <script src=" https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js "></script>
   <script>
+    const translations = {
+      en: {
+        pageTitle: "ISD Skill level assessment",
+        language: "Language",
+        heading: "How confident do you feel about mastering the topics of this course?",
+        scale: "Scale 1-5 (1: not at all confident, 5: very confident)",
+        variables: "Variables:",
+        ifStatement: "If statement:",
+        loops: "Loops:",
+        arrays: "Arrays:",
+        functions: "Functions:",
+        objects: "Objects:",
+        showGraph: "Show graph",
+        chartLabels: ["Variables", "If statement", "Loops", "Arrays", "Functions", "Objects"],
+        confidenceLabel: "Confidence level"
+      },
+      fi: {
+        pageTitle: "Johdanto ohjelmistokehitykseen -taitotason itsearviointi",
+        language: "Kieli",
+        heading: "Kuinka varmaksi tunnet osaamisesi kurssin aiheissa?",
+        scale: "Asteikko 1-5 (1: en lainkaan varma, 5: erittäin varma)",
+        variables: "Muuttujat:",
+        ifStatement: "If-lauseet:",
+        loops: "Toistolauseet:",
+        arrays: "Taulukot:",
+        functions: "Funktiot:",
+        objects: "Oliot:",
+        showGraph: "Näytä kaavio",
+        chartLabels: ["Muuttujat", "If-lauseet", "Toistolauseet", "Taulukot", "Funktiot", "Oliot"],
+        confidenceLabel: "Luottamustaso"
+      }
+    };
+
     const form = document.getElementById("form");
     const chartContainer = document.getElementById("chart-container");
+    const languageSelect = document.getElementById("language-select");
 
     // Set submit handler for form
     form.onsubmit = show;
@@ -56,6 +96,31 @@
     // Retrieve drawing context on canvas
     const context = document.getElementById("chart-canvas").getContext("2d");
     let chart;
+
+    function setLanguage(language) {
+      const selectedLanguage = translations[language] ? language : "en";
+      const translation = translations[selectedLanguage];
+
+      document.documentElement.lang = selectedLanguage;
+      document.title = translation.pageTitle;
+      languageSelect.value = selectedLanguage;
+      document.querySelectorAll("[data-i18n]").forEach((element) => {
+        element.textContent = translation[element.dataset.i18n];
+      });
+
+      if (chart) {
+        chart.data.labels = translation.chartLabels;
+        chart.data.datasets[0].label = translation.confidenceLabel;
+        chart.update();
+      }
+
+      localStorage.setItem("language", selectedLanguage);
+    }
+
+    const savedLanguage = localStorage.getItem("language");
+    const initialLanguage = savedLanguage || (navigator.language.toLowerCase().startsWith("fi") ? "fi" : "en");
+    setLanguage(initialLanguage);
+    languageSelect.addEventListener("change", () => setLanguage(languageSelect.value));
 
     // Form submission handler, draws chart
     function show(event) {
@@ -74,11 +139,11 @@
       chart = new Chart(context, {
         type: 'radar',
         data: {
-          labels: ['Variables', 'If statement', 'Loops', 'Arrays', 'Functions', 'Objects'],
+          labels: translations[document.documentElement.lang].chartLabels,
           datasets: [
             {
               data: values,
-              label: 'Confidence level'
+              label: translations[document.documentElement.lang].confidenceLabel
             }
           ],
         },
